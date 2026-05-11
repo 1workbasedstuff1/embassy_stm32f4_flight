@@ -1,0 +1,39 @@
+[package]
+name = "stm32f4-blink"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+embassy-stm32 = { version = "0.6", features = [
+    "defmt",
+    "stm32f411re",
+    "memory-x",           # lets embassy-stm32 provide memory.x so you can delete yours
+    "time-driver-tim2",
+    "exti",
+] }
+embassy-executor = { version = "0.9.0", features = [
+    "defmt",
+    "arch-cortex-m",
+    "executor-thread",
+    # "integrated-timers",
+] }
+embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
+embassy-sync = { version = "0.6", features = ["defmt"] }
+
+cortex-m = { version = "0.7", features = ["inline-asm", "critical-section-single-core"] }  # ← this was missing
+cortex-m-rt = "0.7"
+
+defmt = "0.3"
+defmt-rtt = "0.4"
+panic-probe = { version = "0.3", features = ["print-defmt"] }
+static_cell = "2"
+
+[profile.release]
+opt-level = "s"
+debug = 2
+lto = true
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
+debug = 2
