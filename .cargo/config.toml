@@ -3,6 +3,12 @@
 [target.thumbv7em-none-eabihf]
 runner = "probe-rs run --chip STM32F411RETx"
 
+# NOTE: needed for fpu sqrt assembly
+rustflags = [
+"-C", "target-feature=+vfp4",
+]
+
+
 [build]
 target = "thumbv7em-none-eabihf"   # Cortex-M4F with FPU
 
