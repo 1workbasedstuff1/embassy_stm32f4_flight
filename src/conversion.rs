@@ -2,8 +2,10 @@ use core::{
     f32::{self, consts::PI},
     marker::PhantomData,
 };
+// use libm;
 
 use micromath::F32Ext;
+// use libm
 
 // performs LLA gps coordinates to ECEF
 static EARTH_EQUITORIAL_RADIUS: f32 = 6378137.;
@@ -119,9 +121,17 @@ impl Coordinates<Ecef, Metres> {
         let initial_frame = Wgs84::new(52.605768, -1.1209157, 79.4).unwrap();
         let ecef_origin = initial_frame.to_ecef::<M>();
 
-        let delta_x = self.x - ecef_origin.x;
-        let delta_y = self.y - ecef_origin.y;
-        let delta_z = self.z - ecef_origin.z;
+        // NOTE required f64 for higher precision
+        // since values of conversions are 7 digits already, we lose
+        // alot of accuracy
+        let delta_x = (self.x as f64) - ecef_origin.x as f64;
+        let delta_y = self.y as f64 - ecef_origin.y as f64;
+        let delta_z = self.z as f64 - ecef_origin.z as f64;
+
+        // convert back to f32
+        let delta_x = delta_x as f32;
+        let delta_y = delta_y as f32;
+        let delta_z = delta_z as f32;
 
         // build rotation matrix inputs from origin lat/lon
         let lat_rad = initial_frame.lattitude * PI / 180.;
@@ -159,9 +169,9 @@ pub struct LaunchSite;
 
 pub struct Metres;
 pub struct Coordinates<System, Unit> {
-    x: f32,
-    y: f32,
-    z: f32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
     _system: PhantomData<System>,
     _unit: PhantomData<Unit>,
 }

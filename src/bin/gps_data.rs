@@ -163,8 +163,13 @@ async fn sensor_kalman(
                 // let it know that ecef is implemented
                 let ecef = wsg84.to_ecef::<f32>();
 
-                let sqrt = f32::sqrt(gps.latitude);
-                write!(buf, "lat {}, sqrt {}\r\n", gps.latitude, sqrt);
+                // WARN: this is implicitly converting to our start location
+                // we should actually implement this upon instantiation
+                let ned = ecef.to_ned::<f32>();
+
+                // let sqrt = f32::sqrt(gps.latitude);
+                // write!(buf, "lat {}, sqrt {}\r\n", gps.latitude, sqrt);
+                write!(buf, "x: {}, y: {}, z: {}\r\n", ned.x, ned.y, ned.z);
                 buf
             }
         };
