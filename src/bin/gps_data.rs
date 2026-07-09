@@ -3,17 +3,15 @@
 
 // the embassy executor run time
 use core::fmt::Write;
-use core::ops::Deref;
 use embassy_executor::Spawner;
-use embassy_stm32::i2c::I2c;
+use embassy_stm32::bind_interrupts;
 use embassy_stm32::mode::Async;
-use embassy_stm32::usart;
-use embassy_stm32::usart::{Config, Uart, UartRx, UartTx};
-use embassy_stm32::{bind_interrupts, peripherals};
+use embassy_stm32::usart::{Config, Uart, UartTx};
+use flight_controller::gps::gps_task::gps_producer;
+use flight_controller::gps::Wgs84;
+use flight_controller::gps::{self, gpgga_parse, gpgsa_parse};
+use flight_controller::sensor_data::SensorMessage;
 use heapless::String;
-use stm32f4_blink::conversion::{Coordinates, MathOps, Wgs84};
-use stm32f4_blink::gps_processing::{self, gpgga_parse, gpgsa_parse};
-use stm32f4_blink::sensor_data::SensorMessage;
 use {defmt_rtt as _, panic_probe as _};
 
 // needed for producer consumer pattern
@@ -80,7 +78,9 @@ async fn main(spawner: Spawner) {
     )
     .unwrap();
 
-    spawner.spawn(gps_task(gps_uart, CHANNEL.sender())).unwrap();
+    spawner
+        .spawn(gps_producer(gps_uart, CHANNEL.sender()))
+        .unwrap();
     spawner
         .spawn(sensor_kalman(usart2_tx, CHANNEL.receiver()))
         .unwrap();
@@ -98,14 +98,14 @@ async fn gps_task(
     let mut line_len = 0usize;
     let mut byte = [0u8; 1];
 
-    let mut gps_data = gps_processing::PartialGPSData::default();
+    let mut gps_data = gps::PartialGPSData::default();
 
     // let byte_result = uart.read(&mut byte).await.map(|_| byte[0]);
 
     loop {
         // Read exactly one byte at a time
         let byte = uart.read(&mut byte).await.map(|_| byte[0]);
-        let nmea_sentence_opt = gps_processing::nmea_sentence(&mut line_buf, &mut line_len, byte);
+        let nmea_sentence_opt = gps::nmea_sentence(&mut line_buf, &mut line_len, byte);
 
         // if we recieved a sentence send data over channel
         if let Some(nmea_sentence) = nmea_sentence_opt {
@@ -134,6 +134,10 @@ async fn gps_task(
             }
         }
 
+        // possible error here
+        // because it will only update value once all fields have
+        // been reset
+        // try_complete resets gps_data to None again
         if let Some(gps_cmplt) = gps_data.try_complete() {
             let gps = SensorMessage::Gps(gps_cmplt);
             sender.send(gps).await;

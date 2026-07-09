@@ -7,9 +7,7 @@ use embassy_stm32::bind_interrupts;
 use embassy_stm32::i2c::I2c;
 use embassy_stm32::usart::Config;
 use embassy_stm32::usart::Uart;
-use stm32f4_blink::mpu6050;
-use stm32f4_blink::mpu6050::mpu6050_init;
-use stm32f4_blink::mpu6050::mpu6050_init_dbg;
+use flight_controller::imu_mag::mpu6050::mpu6050_init_dbg;
 use {defmt_rtt as _, panic_probe as _};
 
 // at lowest level we write a raw interrupt handler

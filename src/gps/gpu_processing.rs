@@ -1,5 +1,3 @@
-use heapless;
-
 pub fn handle_gpgsa(gps_message: &str) -> Option<&str> {
     if let Some(gpgsa) = gps_message.find("$GPGSA") {
         if let Some(end_line) = gps_message[gpgsa..].find("\n") {
